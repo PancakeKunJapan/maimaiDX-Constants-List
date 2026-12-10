@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
-<header><h1 onclick="location.reload()">maimai <span>楽曲一覧</span></h1><p>全譜面のレベルを、難易度別にひと目で。</p></header>
+<header><h1 onclick="location.reload()">maimai <span>楽曲一覧</span></h1><p>全譜面の定数を、難易度別にひと目で。</p></header>
 <div class="controls">
   <input id="q" placeholder="曲名・アーティスト・譜面作者で検索...">
   <div class="bar" id="views"><span class="label">表示モード</span>
@@ -16,10 +16,12 @@
   <div class="bar">
     <span class="label">並び替え</span>
     <select id="sort">
-      <option value="c,-1">レベル 高い順</option><option value="c,1">レベル 低い順</option>
+      <option value="c,-1">定数 高い順</option><option value="c,1">定数 低い順</option>
       <option value="name,1">曲名順</option><option value="name,-1">曲名の逆順</option>
     </select>
     <span class="label">レベル</span><select id="min"></select> 〜 <select id="max"></select>
+    <span class="label">定数</span><select id="cmin"></select> 〜 <select id="cmax"></select>
+    <button class="btn" id="lvToggle" aria-pressed="false" title="カードの数字を、定数からレベル（14+など）に切り替えます">レベル表示</button>
     <span id="count">読み込み中…</span>
   </div>
 </div>
@@ -28,3 +30,4 @@
 <button id="top" aria-label="一番上へ">▲</button>
 <dialog id="dlg"></dialog>
 <script src="script.js"></script></body></html>
+ 

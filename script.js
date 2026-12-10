@@ -4,16 +4,16 @@ const GENRE_COLOR={"maimai":"#ff4a4a","POPS＆アニメ":"#ffce30","niconico＆�
 const paint=(e,d)=>{const color=DIFFS.find(x=>x[0]===d)[2];e.style.setProperty("--c",color);e.style.setProperty("--fg",d==="remas"?"#4a004a":"#fff");};
 const $=s=>document.querySelector(s);
 const on=new Set(["mas","remas"]);
-let charts=[],shown=[],limit=200;
-
+let charts=[],shown=[],limit=200,showLevel=false;   // 標準は定数だけを表示
+ 
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
 const rank=lv=>parseInt(lv)*2+(String(lv).endsWith("+")?1:0);   // 14 < 14+ < 15
 const rankName=r=>Math.floor(r/2)+(r%2?"+":"");
 const levelOf=c=>{const t=Math.round(c*10);return Math.floor(t/10)+(t%10>=6?"+":"");};
 const num=v=>v==null||v===""||isNaN(v)?null:Number(v);
-
+ 
 async function getJSON(url){const r=await fetch(url,{cache:"no-cache"});if(!r.ok)throw new Error(url+" "+r.status);return r.json();}
-
+ 
 async function load(){
   // otoge-db は全難易度の元データ。songs フォルダに置いてあればそれを使う
   const source=await getJSON("songs/music-ex.json").catch(()=>getJSON(REMOTE+"data/music-ex.json"));
@@ -40,15 +40,19 @@ async function load(){
   const ranks=[...new Set(charts.map(c=>rank(c.lv)))].sort((a,b)=>a-b);
   for(const r of ranks){$("#min").add(new Option(rankName(r),r));$("#max").add(new Option(rankName(r),r));}
   $("#max").value=ranks.at(-1);
+  const cs=[...new Set(charts.map(c=>c.c).filter(v=>v!=null))].sort((a,b)=>a-b);
+  for(const v of cs){$("#cmin").add(new Option(v.toFixed(1),v));$("#cmax").add(new Option(v.toFixed(1),v));}
+  $("#cmax").value=cs.at(-1);
   update();
 }
-
+ 
 function update(){
-  const q=$("#q").value.toLowerCase(), lo=+$("#min").value, hi=+$("#max").value;
+  const q=$("#q").value.toLowerCase(), lo=+$("#min").value, hi=+$("#max").value, clo=Math.min($("#cmin").value,$("#cmax").value), chi=Math.max($("#cmin").value,$("#cmax").value);
   const [by,dir]=$("#sort").value.split(",");
   const byName=(a,b)=>a.song.kana.localeCompare(b.song.kana,"ja",{numeric:true});
   const value=c=>c.c??parseInt(c.lv)+(c.lv.endsWith("+")?0.6:0);
   shown=charts.filter(c=>on.has(c.d)&&rank(c.lv)>=Math.min(lo,hi)&&rank(c.lv)<=Math.max(lo,hi)
+    &&(c.c==null||(c.c>=clo-1e-9&&c.c<=chi+1e-9))
     &&(!q||[c.song.title,c.song.artist,c.designer].join("\n").toLowerCase().includes(q)));
   shown.sort((a,b)=>by==="name"?dir*byName(a,b):dir*(value(a)-value(b))||byName(a,b));
   limit=200;draw();
@@ -57,15 +61,16 @@ const jacket=song=>el("img",{src:REMOTE+"jacket/"+song.img,alt:song.title,loadin
 function draw(){
   $("#count").textContent=shown.length+"譜面";
   const grouped=$("#sort").value.startsWith("c,"), total={};
-  for(const c of shown)total[c.lv]=(total[c.lv]||0)+1;
+  const gk=c=>showLevel||c.c==null?c.lv:c.c.toFixed(1);   // 見出しも表示に合わせる
+  for(const c of shown)total[gk(c)]=(total[gk(c)]||0)+1;
   let last;
   $("#list").replaceChildren(...shown.slice(0,limit).flatMap(c=>{
-    const head=grouped&&c.lv!==last?[el("h2",{className:"head"},"Lv "+c.lv,el("small",{textContent:total[c.lv]+"譜面"}))]:[];
-    last=c.lv;
+    const head=grouped&&gk(c)!==last?[el("h2",{className:"head"},(showLevel?"Lv ":"")+gk(c),el("small",{textContent:total[gk(c)]+"譜面"}))]:[];
+    last=gk(c);
     const label=DIFFS.find(x=>x[0]===c.d)[1], s=c.song;
     const type=()=>el("span",{className:"type "+s.type.toLowerCase(),textContent:s.type==="DX"?"DX":"STD"});
-    const box=el("span",{className:"box",textContent:c.lv});
-    const b=el("button",{className:"card",title:s.title+" "+label+" "+c.lv,onclick:()=>detail(c)},
+    const box=el("span",{className:"box",textContent:showLevel||c.c==null?c.lv:c.c.toFixed(1)});
+    const b=el("button",{className:"card",title:s.title+" "+label,onclick:()=>detail(c)},
       el("span",{className:"jk"},jacket(s),type()),
       el("span",{className:"info"},type(),el("span",{className:"t",textContent:s.title}),el("span",{className:"a",textContent:s.artist||""})),
       box);
@@ -94,14 +99,15 @@ function detail(c){
     el("button",{className:"btn",textContent:"閉じる",onclick:()=>$("#dlg").close()}));
   if(!$("#dlg").open)$("#dlg").showModal();
 }
-
+ 
 for(const [d] of DIFFS){
   $("#diffs").append(diffButton(d,on.has(d),e=>{
     on.has(d)?on.delete(d):on.add(d);
     e.target.setAttribute("aria-pressed",on.has(d));update();
   }));
 }
-for(const id of ["#q","#sort","#min","#max"])$(id).oninput=update;
+for(const id of ["#q","#sort","#min","#max","#cmin","#cmax"])$(id).oninput=update;
+$("#lvToggle").onclick=e=>{showLevel=!showLevel;e.target.setAttribute("aria-pressed",showLevel);draw();};
 for(const b of document.querySelectorAll("#views .btn"))b.onclick=()=>{
   for(const x of document.querySelectorAll("#views .btn"))x.setAttribute("aria-pressed",x===b);
   $("#list").className=b.dataset.v+"-mode";draw();
@@ -117,3 +123,4 @@ const showTop=()=>$("#top").hidden=scrollY<400;
 addEventListener("scroll",showTop,{passive:true});showTop();
 $("#dlg").onclick=e=>{if(e.target===$("#dlg"))$("#dlg").close();};
 load().catch(e=>$("#count").textContent="読み込めませんでした："+e.message);
+ 
