@@ -69,12 +69,9 @@ function draw(){
     last=gk(c);
     const label=DIFFS.find(x=>x[0]===c.d)[1], s=c.song;
     const type=()=>el("span",{className:"type "+s.type.toLowerCase(),textContent:s.type==="DX"?"DX":"STD"});
-    const box=el("span",{className:"box",textContent:showLevel||c.c==null?c.lv:c.c.toFixed(1)});
     const b=el("button",{className:"card",title:s.title+" "+label,onclick:()=>detail(c)},
       el("span",{className:"jk"},jacket(s),type()),
-      el("span",{className:"info"},type(),el("span",{className:"t",textContent:s.title}),el("span",{className:"a",textContent:s.artist||""})),
-      box);
-    if($("#list").className!=="list-mode")b.querySelector(".info").append(box);
+      el("span",{className:"info"},type(),el("span",{className:"t",textContent:s.title}),el("span",{className:"a",textContent:s.artist||""})));
     paint(b,c.d);
     b.style.setProperty("--bg-img",`url("${REMOTE}jacket/${s.img}")`);
     return [...head,b];
@@ -107,10 +104,20 @@ for(const [d] of DIFFS){
   }));
 }
 for(const id of ["#q","#sort","#min","#max","#cmin","#cmax"])$(id).oninput=update;
+let size=84;
+for(const [id,step] of [["#smaller",-12],["#bigger",12]])$(id).onclick=()=>{
+  size=Math.max(48,Math.min(200,size+step));
+  document.documentElement.style.setProperty("--jacket",size+"px");
+};
+$("#typeToggle").onclick=e=>{
+  const hide=$("#list").classList.toggle("hide-type");
+  e.target.setAttribute("aria-pressed",!hide);
+};
 $("#lvToggle").onclick=e=>{showLevel=!showLevel;e.target.setAttribute("aria-pressed",showLevel);draw();};
 for(const b of document.querySelectorAll("#views .btn"))b.onclick=()=>{
   for(const x of document.querySelectorAll("#views .btn"))x.setAttribute("aria-pressed",x===b);
-  $("#list").className=b.dataset.v+"-mode";draw();
+  const hide=$("#list").classList.contains("hide-type");
+  $("#list").className=b.dataset.v+"-mode"+(hide?" hide-type":"");draw();
 };
 $("#top").onclick=()=>scrollTo({top:0,behavior:"smooth"});
 $("#more").onclick=()=>{
